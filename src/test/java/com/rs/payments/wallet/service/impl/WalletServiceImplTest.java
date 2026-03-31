@@ -3,6 +3,7 @@ package com.rs.payments.wallet.service.impl;
 import com.rs.payments.wallet.exception.ResourceNotFoundException;
 import com.rs.payments.wallet.model.User;
 import com.rs.payments.wallet.model.Wallet;
+import com.rs.payments.wallet.repository.TransactionRepository;
 import com.rs.payments.wallet.repository.UserRepository;
 import com.rs.payments.wallet.repository.WalletRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +28,9 @@ class WalletServiceImplTest {
 
     @Mock
     private WalletRepository walletRepository;
+
+    @Mock
+    private TransactionRepository transactionRepository;
 
     @InjectMocks
     private WalletServiceImpl walletService;
@@ -67,5 +71,56 @@ class WalletServiceImplTest {
         // When & Then
         assertThrows(ResourceNotFoundException.class, () -> walletService.createWalletForUser(userId));
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should withdraw funds and decrease balance")
+    void shouldWithdrawAndDecreaseBalance() {
+        // Given
+        UUID walletId = UUID.randomUUID();
+        Wallet wallet = new Wallet();
+        wallet.setId(walletId);
+        wallet.setBalance(BigDecimal.valueOf(100.00));
+
+        when(walletRepository.findById(walletId)).thenReturn(Optional.of(wallet));
+        when(walletRepository.save(wallet)).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // When
+        Wallet result = walletService.withdraw(walletId, BigDecimal.valueOf(30.00));
+
+        // Then
+        assertNotNull(result);
+        assertEquals(BigDecimal.valueOf(70.00), result.getBalance());
+        verify(walletRepository, times(1)).findById(walletId);
+        verify(walletRepository, times(1)).save(wallet);
+        verify(transactionRepository, times(1)).save(any());
+    }
+
+    @Test
+    @DisplayName("Should throw exception when insufficient balance")
+    void shouldThrowExceptionWhenInsufficientBalance() {
+        // Given
+        UUID walletId = UUID.randomUUID();
+        Wallet wallet = new Wallet();
+        wallet.setId(walletId);
+        wallet.setBalance(BigDecimal.valueOf(50.00));
+
+        when(walletRepository.findById(walletId)).thenReturn(Optional.of(wallet));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> walletService.withdraw(walletId, BigDecimal.valueOf(100.00)));
+        verify(walletRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should throw exception when wallet not found for withdrawal")
+    void shouldThrowExceptionWhenWalletNotFoundForWithdrawal() {
+        // Given
+        UUID walletId = UUID.randomUUID();
+        when(walletRepository.findById(walletId)).thenReturn(Optional.empty());
+
+        // When & Then
+        assertThrows(ResourceNotFoundException.class, () -> walletService.withdraw(walletId, BigDecimal.valueOf(50.00)));
+        verify(walletRepository, never()).save(any());
     }
 }

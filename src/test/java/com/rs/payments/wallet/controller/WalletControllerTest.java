@@ -3,20 +3,9 @@ package com.rs.payments.wallet.controller;
 import java.util.UUID;
 import com.rs.payments.wallet.dto.CreateWalletRequest;
 import com.rs.payments.wallet.dto.DepositRequest;
+import com.rs.payments.wallet.dto.WithdrawRequest;
 import com.rs.payments.wallet.model.Wallet;
 import com.rs.payments.wallet.service.WalletService;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.ResponseEntity;
-
-import java.math.BigDecimal;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -84,5 +73,28 @@ class WalletControllerTest {
         assertEquals(200, response.getStatusCode().value());
         assertEquals(updatedWallet, response.getBody());
         verify(walletService, times(1)).deposit(walletId, request.getAmount());
+    }
+
+    @Test
+    @DisplayName("Should withdraw funds from wallet")
+    void shouldWithdrawFunds() {
+        // Given
+        UUID walletId = UUID.randomUUID();
+        WithdrawRequest request = new WithdrawRequest();
+        request.setAmount(BigDecimal.valueOf(50.00));
+
+        Wallet updatedWallet = new Wallet();
+        updatedWallet.setId(walletId);
+        updatedWallet.setBalance(BigDecimal.valueOf(50.00));
+
+        when(walletService.withdraw(walletId, request.getAmount())).thenReturn(updatedWallet);
+
+        // When
+        ResponseEntity<Wallet> response = walletController.withdraw(walletId, request);
+
+        // Then
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals(updatedWallet, response.getBody());
+        verify(walletService, times(1)).withdraw(walletId, request.getAmount());
     }
 }
