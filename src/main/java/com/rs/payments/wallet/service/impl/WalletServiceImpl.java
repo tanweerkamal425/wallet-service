@@ -1,5 +1,6 @@
 package com.rs.payments.wallet.service.impl;
 
+import com.rs.payments.wallet.dto.TransferResponse;
 import com.rs.payments.wallet.exception.ResourceNotFoundException;
 import com.rs.payments.wallet.model.Transaction;
 import com.rs.payments.wallet.model.TransactionType;
@@ -83,5 +84,56 @@ public class WalletServiceImpl implements WalletService {
 
         transactionRepository.save(transaction);
         return walletRepository.save(wallet);
+    }
+
+    @Override
+    @Transactional
+    public TransferResponse transfer(UUID fromWalletId, UUID toWalletId, BigDecimal amount) {
+        Wallet fromWallet = walletRepository.findById(fromWalletId)
+                .orElseThrow(() -> new ResourceNotFoundException("Source wallet not found"));
+        
+        Wallet toWallet = walletRepository.findById(toWalletId)
+                .orElseThrow(() -> new ResourceNotFoundException("Destination wallet not found"));
+        
+        if (fromWallet.getBalance().compareTo(amount) < 0) {
+            throw new IllegalArgumentException("Insufficient balance for transfer");
+        }
+        
+        // Deduct from source wallet
+        fromWallet.setBalance(fromWallet.getBalance().subtract(amount));
+        
+        // Add to destination wallet
+        toWallet.setBalance(toWallet.getBalance().add(amount));
+        
+        // Create TRANSFER_OUT transaction
+        Transaction transferOut = new Transaction();
+        transferOut.setWallet(fromWallet);
+        transferOut.setAmount(amount);
+        transferOut.setType(TransactionType.TRANSFER_OUT);
+        transferOut.setTimestamp(LocalDateTime.now());
+        transferOut.setDescription("Transfer to " + toWallet.getId());
+        transactionRepository.save(transferOut);
+        
+        // Create TRANSFER_IN transaction
+        Transaction transferIn = new Transaction();
+        transferIn.setWallet(toWallet);
+        transferIn.setAmount(amount);
+        transferIn.setType(TransactionType.TRANSFER_IN);
+        transferIn.setTimestamp(LocalDateTime.now());
+        transferIn.setDescription("Transfer from " + fromWallet.getId());
+        transactionRepository.save(transferIn);
+        
+        // Save updated wallets
+        walletRepository.save(fromWallet);
+        walletRepository.save(toWallet);
+        
+        return new TransferResponse(
+                transferOut.getId(),
+                fromWallet.getId(),
+                toWallet.getId(),
+                amount,
+                transferOut.getTimestamp(),
+                "SUCCESS"
+        );
     }
 }

@@ -3,6 +3,8 @@ package com.rs.payments.wallet.controller;
 import java.util.UUID;
 import com.rs.payments.wallet.dto.CreateWalletRequest;
 import com.rs.payments.wallet.dto.DepositRequest;
+import com.rs.payments.wallet.dto.TransferRequest;
+import com.rs.payments.wallet.dto.TransferResponse;
 import com.rs.payments.wallet.dto.WithdrawRequest;
 import com.rs.payments.wallet.model.Wallet;
 import com.rs.payments.wallet.service.WalletService;
@@ -15,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
@@ -96,5 +99,36 @@ class WalletControllerTest {
         assertEquals(200, response.getStatusCode().value());
         assertEquals(updatedWallet, response.getBody());
         verify(walletService, times(1)).withdraw(walletId, request.getAmount());
+    }
+
+    @Test
+    @DisplayName("Should transfer funds between wallets")
+    void shouldTransferFunds() {
+        // Given
+        UUID fromWalletId = UUID.randomUUID();
+        UUID toWalletId = UUID.randomUUID();
+        TransferRequest request = new TransferRequest();
+        request.setFromWalletId(fromWalletId);
+        request.setToWalletId(toWalletId);
+        request.setAmount(BigDecimal.valueOf(50.00));
+
+        TransferResponse transferResponse = new TransferResponse(
+                UUID.randomUUID(),
+                fromWalletId,
+                toWalletId,
+                BigDecimal.valueOf(50.00),
+                LocalDateTime.now(),
+                "SUCCESS"
+        );
+
+        when(walletService.transfer(fromWalletId, toWalletId, request.getAmount())).thenReturn(transferResponse);
+
+        // When
+        ResponseEntity<TransferResponse> response = walletController.transfer(request);
+
+        // Then
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals(transferResponse, response.getBody());
+        verify(walletService, times(1)).transfer(fromWalletId, toWalletId, request.getAmount());
     }
 }

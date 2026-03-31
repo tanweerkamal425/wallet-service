@@ -2,6 +2,8 @@ package com.rs.payments.wallet.controller;
 
 import com.rs.payments.wallet.dto.CreateWalletRequest;
 import com.rs.payments.wallet.dto.DepositRequest;
+import com.rs.payments.wallet.dto.TransferRequest;
+import com.rs.payments.wallet.dto.TransferResponse;
 import com.rs.payments.wallet.dto.WithdrawRequest;
 import com.rs.payments.wallet.model.Wallet;
 import com.rs.payments.wallet.service.WalletService;
@@ -99,5 +101,30 @@ public class WalletController {
     public ResponseEntity<Wallet> withdraw(@PathVariable UUID id, @Valid @RequestBody WithdrawRequest request) {
         Wallet wallet = walletService.withdraw(id, request.getAmount());
         return ResponseEntity.ok(wallet);
+    }
+
+    @Operation(
+            summary = "Transfer funds between wallets",
+            description = "Transfers the specified amount from one wallet to another atomically.",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Transfer successful",
+                            content = @Content(schema = @Schema(implementation = TransferResponse.class))
+                    ),
+                    @ApiResponse(
+                            responseCode = "400",
+                            description = "Invalid amount or insufficient funds"
+                    ),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Wallet not found"
+                    )
+            }
+    )
+    @PostMapping("/transfer")
+    public ResponseEntity<TransferResponse> transfer(@Valid @RequestBody TransferRequest request) {
+        TransferResponse response = walletService.transfer(request.getFromWalletId(), request.getToWalletId(), request.getAmount());
+        return ResponseEntity.ok(response);
     }
 }
