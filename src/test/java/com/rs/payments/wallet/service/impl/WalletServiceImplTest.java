@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,9 +45,9 @@ class WalletServiceImplTest {
         UUID userId = UUID.randomUUID();
         User user = new User();
         user.setId(userId);
-        
+
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        // The service saves the user, which cascades to wallet. 
+        // The service saves the user, which cascades to wallet.
         // We mock save to return the user.
         when(userRepository.save(user)).thenReturn(user);
 
@@ -56,11 +57,10 @@ class WalletServiceImplTest {
         // Then
         assertNotNull(result);
         assertEquals(BigDecimal.ZERO, result.getBalance());
-        assertEquals(walletService.createWalletForUser(userId).getBalance(), BigDecimal.ZERO);
-        
+
         // Verify interactions
-        verify(userRepository, times(2)).findById(userId); // Called twice due to second assert
-        verify(userRepository, times(2)).save(user);
+        verify(userRepository, times(1)).findById(userId); // Called twice due to second assert
+        verify(userRepository, times(1)).save(user);
     }
 
     @Test
@@ -110,7 +110,8 @@ class WalletServiceImplTest {
         when(walletRepository.findById(walletId)).thenReturn(Optional.of(wallet));
 
         // When & Then
-        assertThrows(IllegalArgumentException.class, () -> walletService.withdraw(walletId, BigDecimal.valueOf(100.00)));
+        assertThrows(IllegalArgumentException.class,
+                () -> walletService.withdraw(walletId, BigDecimal.valueOf(100.00)));
         verify(walletRepository, never()).save(any());
     }
 
@@ -122,7 +123,8 @@ class WalletServiceImplTest {
         when(walletRepository.findById(walletId)).thenReturn(Optional.empty());
 
         // When & Then
-        assertThrows(ResourceNotFoundException.class, () -> walletService.withdraw(walletId, BigDecimal.valueOf(50.00)));
+        assertThrows(ResourceNotFoundException.class,
+                () -> walletService.withdraw(walletId, BigDecimal.valueOf(50.00)));
         verify(walletRepository, never()).save(any());
     }
 
@@ -133,15 +135,15 @@ class WalletServiceImplTest {
         UUID fromWalletId = UUID.randomUUID();
         UUID toWalletId = UUID.randomUUID();
         BigDecimal amount = BigDecimal.valueOf(50.00);
-        
+
         Wallet fromWallet = new Wallet();
         fromWallet.setId(fromWalletId);
         fromWallet.setBalance(BigDecimal.valueOf(100.00));
-        
+
         Wallet toWallet = new Wallet();
         toWallet.setId(toWalletId);
         toWallet.setBalance(BigDecimal.valueOf(50.00));
-        
+
         when(walletRepository.findById(fromWalletId)).thenReturn(Optional.of(fromWallet));
         when(walletRepository.findById(toWalletId)).thenReturn(Optional.of(toWallet));
         when(walletRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -150,10 +152,10 @@ class WalletServiceImplTest {
             transaction.setId(UUID.randomUUID());
             return transaction;
         });
-        
+
         // When
         var response = walletService.transfer(fromWalletId, toWalletId, amount);
-        
+
         // Then
         assertNotNull(response);
         assertEquals(fromWalletId, response.getFromWalletId());
@@ -172,11 +174,12 @@ class WalletServiceImplTest {
         // Given
         UUID fromWalletId = UUID.randomUUID();
         UUID toWalletId = UUID.randomUUID();
-        
+
         when(walletRepository.findById(fromWalletId)).thenReturn(Optional.empty());
-        
+
         // When & Then
-        assertThrows(ResourceNotFoundException.class, () -> walletService.transfer(fromWalletId, toWalletId, BigDecimal.valueOf(50.00)));
+        assertThrows(ResourceNotFoundException.class,
+                () -> walletService.transfer(fromWalletId, toWalletId, BigDecimal.valueOf(50.00)));
         verify(walletRepository, never()).save(any());
         verify(transactionRepository, never()).save(any());
     }
@@ -187,16 +190,17 @@ class WalletServiceImplTest {
         // Given
         UUID fromWalletId = UUID.randomUUID();
         UUID toWalletId = UUID.randomUUID();
-        
+
         Wallet fromWallet = new Wallet();
         fromWallet.setId(fromWalletId);
         fromWallet.setBalance(BigDecimal.valueOf(100.00));
-        
+
         when(walletRepository.findById(fromWalletId)).thenReturn(Optional.of(fromWallet));
         when(walletRepository.findById(toWalletId)).thenReturn(Optional.empty());
-        
+
         // When & Then
-        assertThrows(ResourceNotFoundException.class, () -> walletService.transfer(fromWalletId, toWalletId, BigDecimal.valueOf(50.00)));
+        assertThrows(ResourceNotFoundException.class,
+                () -> walletService.transfer(fromWalletId, toWalletId, BigDecimal.valueOf(50.00)));
         verify(walletRepository, never()).save(any());
         verify(transactionRepository, never()).save(any());
     }
@@ -207,20 +211,21 @@ class WalletServiceImplTest {
         // Given
         UUID fromWalletId = UUID.randomUUID();
         UUID toWalletId = UUID.randomUUID();
-        
+
         Wallet fromWallet = new Wallet();
         fromWallet.setId(fromWalletId);
         fromWallet.setBalance(BigDecimal.valueOf(30.00));
-        
+
         Wallet toWallet = new Wallet();
         toWallet.setId(toWalletId);
         toWallet.setBalance(BigDecimal.valueOf(50.00));
-        
+
         when(walletRepository.findById(fromWalletId)).thenReturn(Optional.of(fromWallet));
         when(walletRepository.findById(toWalletId)).thenReturn(Optional.of(toWallet));
-        
+
         // When & Then
-        assertThrows(IllegalArgumentException.class, () -> walletService.transfer(fromWalletId, toWalletId, BigDecimal.valueOf(50.00)));
+        assertThrows(IllegalArgumentException.class,
+                () -> walletService.transfer(fromWalletId, toWalletId, BigDecimal.valueOf(50.00)));
         verify(walletRepository, never()).save(any());
         verify(transactionRepository, never()).save(any());
     }
@@ -256,5 +261,51 @@ class WalletServiceImplTest {
         // When & Then
         assertThrows(ResourceNotFoundException.class, () -> walletService.getBalance(walletId));
         verify(walletRepository, times(1)).findById(walletId);
+    }
+
+    @Test
+    @DisplayName("Should deposit funds and increase balance")
+    void shouldDepositSuccessfully() {
+        UUID walletId = UUID.randomUUID();
+
+        Wallet wallet = new Wallet();
+        wallet.setId(walletId);
+        wallet.setBalance(BigDecimal.valueOf(100));
+
+        when(walletRepository.findById(walletId)).thenReturn(Optional.of(wallet));
+        when(walletRepository.save(wallet)).thenReturn(wallet);
+
+        Wallet result = walletService.deposit(walletId, BigDecimal.valueOf(50));
+
+        assertEquals(BigDecimal.valueOf(150), result.getBalance());
+
+        verify(transactionRepository, times(1)).save(any());
+        verify(walletRepository, times(1)).save(wallet);
+    }
+
+    @Test
+    @DisplayName("Should throw exception when wallet not found for deposit")
+    void shouldThrowWhenWalletNotFoundForDeposit() {
+        UUID walletId = UUID.randomUUID();
+
+        when(walletRepository.findById(walletId)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> walletService.deposit(walletId, BigDecimal.valueOf(50)));
+
+        verify(walletRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should throw exception when transferring to same wallet")
+    void shouldThrowWhenSameWalletTransfer() {
+        UUID walletId = UUID.randomUUID();
+
+        Wallet wallet = new Wallet();
+        wallet.setId(walletId);
+        wallet.setBalance(BigDecimal.valueOf(100));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> walletService.transfer(walletId, walletId, BigDecimal.valueOf(50)));
     }
 }

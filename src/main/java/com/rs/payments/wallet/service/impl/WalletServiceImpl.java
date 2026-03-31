@@ -25,7 +25,8 @@ public class WalletServiceImpl implements WalletService {
     private final WalletRepository walletRepository;
     private final TransactionRepository transactionRepository;
 
-    public WalletServiceImpl(UserRepository userRepository, WalletRepository walletRepository, TransactionRepository transactionRepository) {
+    public WalletServiceImpl(UserRepository userRepository, WalletRepository walletRepository,
+            TransactionRepository transactionRepository) {
         this.userRepository = userRepository;
         this.walletRepository = walletRepository;
         this.transactionRepository = transactionRepository;
@@ -90,22 +91,30 @@ public class WalletServiceImpl implements WalletService {
     @Override
     @Transactional
     public TransferResponse transfer(UUID fromWalletId, UUID toWalletId, BigDecimal amount) {
+        if (fromWalletId.equals(toWalletId)) {
+            throw new IllegalArgumentException("Cannot transfer to same wallet");
+        }
+
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Transfer amount must be positive");
+        }
+
         Wallet fromWallet = walletRepository.findById(fromWalletId)
                 .orElseThrow(() -> new ResourceNotFoundException("Source wallet not found"));
-        
+
         Wallet toWallet = walletRepository.findById(toWalletId)
                 .orElseThrow(() -> new ResourceNotFoundException("Destination wallet not found"));
-        
+
         if (fromWallet.getBalance().compareTo(amount) < 0) {
             throw new IllegalArgumentException("Insufficient balance for transfer");
         }
-        
+
         // Deduct from source wallet
         fromWallet.setBalance(fromWallet.getBalance().subtract(amount));
-        
+
         // Add to destination wallet
         toWallet.setBalance(toWallet.getBalance().add(amount));
-        
+
         // Create TRANSFER_OUT transaction
         Transaction transferOut = new Transaction();
         transferOut.setWallet(fromWallet);
@@ -114,7 +123,7 @@ public class WalletServiceImpl implements WalletService {
         transferOut.setTimestamp(LocalDateTime.now());
         transferOut.setDescription("Transfer to " + toWallet.getId());
         transactionRepository.save(transferOut);
-        
+
         // Create TRANSFER_IN transaction
         Transaction transferIn = new Transaction();
         transferIn.setWallet(toWallet);
@@ -123,26 +132,25 @@ public class WalletServiceImpl implements WalletService {
         transferIn.setTimestamp(LocalDateTime.now());
         transferIn.setDescription("Transfer from " + fromWallet.getId());
         transactionRepository.save(transferIn);
-        
+
         // Save updated wallets
         walletRepository.save(fromWallet);
         walletRepository.save(toWallet);
-        
+
         return new TransferResponse(
                 transferOut.getId(),
                 fromWallet.getId(),
                 toWallet.getId(),
                 amount,
                 transferOut.getTimestamp(),
-                "SUCCESS"
-        );
+                "SUCCESS");
     }
 
     @Override
     public BalanceResponse getBalance(UUID walletId) {
         Wallet wallet = walletRepository.findById(walletId)
                 .orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
-        
+
         return new BalanceResponse(wallet.getId(), wallet.getBalance());
     }
 }
