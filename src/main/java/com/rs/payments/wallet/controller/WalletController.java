@@ -1,5 +1,6 @@
 package com.rs.payments.wallet.controller;
 
+import com.rs.payments.wallet.dto.BalanceResponse;
 import com.rs.payments.wallet.dto.CreateWalletRequest;
 import com.rs.payments.wallet.dto.DepositRequest;
 import com.rs.payments.wallet.dto.TransferRequest;
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -125,6 +127,27 @@ public class WalletController {
     @PostMapping("/transfer")
     public ResponseEntity<TransferResponse> transfer(@Valid @RequestBody TransferRequest request) {
         TransferResponse response = walletService.transfer(request.getFromWalletId(), request.getToWalletId(), request.getAmount());
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(
+            summary = "Get wallet balance",
+            description = "Retrieves the current balance of a wallet.",
+            responses = {
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Balance retrieved successfully",
+                            content = @Content(schema = @Schema(implementation = BalanceResponse.class))
+                    ),
+                    @ApiResponse(
+                            responseCode = "404",
+                            description = "Wallet not found"
+                    )
+            }
+    )
+    @GetMapping("/{id}/balance")
+    public ResponseEntity<BalanceResponse> getBalance(@PathVariable UUID id) {
+        BalanceResponse response = walletService.getBalance(id);
         return ResponseEntity.ok(response);
     }
 }

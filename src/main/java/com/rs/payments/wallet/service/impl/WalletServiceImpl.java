@@ -1,5 +1,6 @@
 package com.rs.payments.wallet.service.impl;
 
+import com.rs.payments.wallet.dto.BalanceResponse;
 import com.rs.payments.wallet.dto.TransferResponse;
 import com.rs.payments.wallet.exception.ResourceNotFoundException;
 import com.rs.payments.wallet.model.Transaction;
@@ -135,5 +136,13 @@ public class WalletServiceImpl implements WalletService {
                 transferOut.getTimestamp(),
                 "SUCCESS"
         );
+    }
+
+    @Override
+    public BalanceResponse getBalance(UUID walletId) {
+        Wallet wallet = walletRepository.findById(walletId)
+                .orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
+        
+        return new BalanceResponse(wallet.getId(), wallet.getBalance());
     }
 }

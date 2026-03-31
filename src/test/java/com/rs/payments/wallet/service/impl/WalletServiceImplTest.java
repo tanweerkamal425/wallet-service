@@ -1,5 +1,6 @@
 package com.rs.payments.wallet.service.impl;
 
+import com.rs.payments.wallet.dto.BalanceResponse;
 import com.rs.payments.wallet.exception.ResourceNotFoundException;
 import com.rs.payments.wallet.model.Transaction;
 import com.rs.payments.wallet.model.User;
@@ -222,5 +223,38 @@ class WalletServiceImplTest {
         assertThrows(IllegalArgumentException.class, () -> walletService.transfer(fromWalletId, toWalletId, BigDecimal.valueOf(50.00)));
         verify(walletRepository, never()).save(any());
         verify(transactionRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should get wallet balance successfully")
+    void shouldGetWalletBalanceSuccessfully() {
+        // Given
+        UUID walletId = UUID.randomUUID();
+        Wallet wallet = new Wallet();
+        wallet.setId(walletId);
+        wallet.setBalance(BigDecimal.valueOf(1500.00));
+
+        when(walletRepository.findById(walletId)).thenReturn(Optional.of(wallet));
+
+        // When
+        BalanceResponse response = walletService.getBalance(walletId);
+
+        // Then
+        assertNotNull(response);
+        assertEquals(walletId, response.getWalletId());
+        assertEquals(BigDecimal.valueOf(1500.00), response.getBalance());
+        verify(walletRepository, times(1)).findById(walletId);
+    }
+
+    @Test
+    @DisplayName("Should throw exception when wallet not found for balance inquiry")
+    void shouldThrowExceptionWhenWalletNotFoundForBalance() {
+        // Given
+        UUID walletId = UUID.randomUUID();
+        when(walletRepository.findById(walletId)).thenReturn(Optional.empty());
+
+        // When & Then
+        assertThrows(ResourceNotFoundException.class, () -> walletService.getBalance(walletId));
+        verify(walletRepository, times(1)).findById(walletId);
     }
 }

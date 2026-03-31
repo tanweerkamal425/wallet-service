@@ -1,6 +1,7 @@
 package com.rs.payments.wallet.controller;
 
 import java.util.UUID;
+import com.rs.payments.wallet.dto.BalanceResponse;
 import com.rs.payments.wallet.dto.CreateWalletRequest;
 import com.rs.payments.wallet.dto.DepositRequest;
 import com.rs.payments.wallet.dto.TransferRequest;
@@ -130,5 +131,23 @@ class WalletControllerTest {
         assertEquals(200, response.getStatusCode().value());
         assertEquals(transferResponse, response.getBody());
         verify(walletService, times(1)).transfer(fromWalletId, toWalletId, request.getAmount());
+    }
+
+    @Test
+    @DisplayName("Should get wallet balance")
+    void shouldGetWalletBalance() {
+        // Given
+        UUID walletId = UUID.randomUUID();
+        BalanceResponse balanceResponse = new BalanceResponse(walletId, BigDecimal.valueOf(500.00));
+
+        when(walletService.getBalance(walletId)).thenReturn(balanceResponse);
+
+        // When
+        ResponseEntity<BalanceResponse> response = walletController.getBalance(walletId);
+
+        // Then
+        assertEquals(200, response.getStatusCode().value());
+        assertEquals(balanceResponse, response.getBody());
+        verify(walletService, times(1)).getBalance(walletId);
     }
 }
