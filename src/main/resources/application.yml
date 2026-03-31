@@ -6,17 +6,20 @@ spring:
   application:
     name: wallet-service
   datasource:
-    url: jdbc:postgresql://localhost:5432/walletdb
+    url: jdbc:postgresql://localhost:5432/walletdb?currentSchema=public
     username: user
     password: s3cr3t
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: update
+      dialect: org.hibernate.dialect.PostgreSQLDialect
     show-sql: true
     properties:
       hibernate:
         format_sql: true
+        jdbc:
+          time_zone: UTC
 
 springdoc:
   swagger-ui:
