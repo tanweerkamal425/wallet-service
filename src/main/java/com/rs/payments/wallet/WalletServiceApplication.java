@@ -5,6 +5,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
 import io.swagger.v3.oas.annotations.info.Info;
 
+import java.util.TimeZone;
+
 @SpringBootApplication
 @OpenAPIDefinition(info = @Info(title = "Wallet Service API", version = "0.0.1", description = "API for managing digital wallets"))
 public class WalletServiceApplication {
